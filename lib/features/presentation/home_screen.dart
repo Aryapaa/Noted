@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-
 import '../application/notes_notifier.dart';
 import '../../data/models/note_model.dart';
 import 'note_edit_screen.dart';

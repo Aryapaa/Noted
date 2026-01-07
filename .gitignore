@@ -43,3 +43,10 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Keystore & Signing (PALING PENTING!)
+android/app/upload-keystore.jks
+android/key.properties
+*.jks
+*.keystore
+key.properties
