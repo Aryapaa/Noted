@@ -1,4 +1,4 @@
-package com.example.noted
+package com.playy92.noted
 
 import io.flutter.embedding.android.FlutterActivity
 

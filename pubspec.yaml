@@ -1,6 +1,6 @@
 name: noted
 description: Minimal Notes App built with Flutter and Riverpod
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: ">=3.9.0 <4.0.0"

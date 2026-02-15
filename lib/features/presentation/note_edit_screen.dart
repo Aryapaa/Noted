@@ -17,7 +17,6 @@ class NoteEditScreen extends ConsumerStatefulWidget {
 class _NoteEditScreenState extends ConsumerState<NoteEditScreen> {
   late final TextEditingController _titleController;
   late final TextEditingController _contentController;
-  final _debouncer = Debouncer(milliseconds: 700);
   bool _isNew = true;
   late Note _current;
 
@@ -34,38 +33,12 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen> {
         );
     _titleController = TextEditingController(text: _current.title);
     _contentController = TextEditingController(text: _current.content);
-
-    _titleController.addListener(_onChanged);
-    _contentController.addListener(_onChanged);
-  }
-
-  void _onChanged() {
-    _debouncer.run(() async {
-      final updated = _current.copyWith(
-        title: _titleController.text,
-        content: _contentController.text,
-        updatedAt: DateTime.now(),
-      );
-      _current = updated;
-      final notifier = ref.read(notesListProvider.notifier);
-      if (_isNew) {
-        if (updated.title.isNotEmpty || updated.content.isNotEmpty) {
-          await notifier.addNote(updated);
-          _isNew = false;
-        }
-      } else {
-        await notifier.updateNote(updated);
-      }
-    });
   }
 
   @override
   void dispose() {
-    _titleController.removeListener(_onChanged);
-    _contentController.removeListener(_onChanged);
     _titleController.dispose();
     _contentController.dispose();
-    _debouncer.dispose();
     super.dispose();
   }
 
@@ -97,63 +70,107 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen> {
     }
   }
 
+  Future<void> _saveIfNeeded() async {
+    final title = _titleController.text.trim();
+    final content = _contentController.text.trim();
+
+    final isEmpty = title.isEmpty && content.isEmpty;
+
+    if (_isNew) {
+      if (isEmpty) return;
+
+      final newNote = _current.copyWith(
+        title: title,
+        content: content,
+        updatedAt: DateTime.now(),
+      );
+
+      await ref.read(notesListProvider.notifier).addNote(newNote);
+      return;
+    }
+
+    final unchanged = title == _current.title && content == _current.content;
+
+    if (unchanged) return;
+
+    final updated = _current.copyWith(
+      title: title,
+      content: content,
+      updatedAt: DateTime.now(),
+    );
+
+    await ref.read(notesListProvider.notifier).updateNote(updated);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final updated = DateFormat.yMMMd().add_Hm().format(_current.updatedAt);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isNew ? 'New Note' : 'Edit Note'),
-        actions: [
-          IconButton(
-            tooltip: _current.pinned ? 'Unpin' : 'Pin',
-            icon: Icon(
-              _current.pinned ? Icons.push_pin : Icons.push_pin_outlined,
-            ),
-            onPressed: () async {
-              if (_isNew) return;
-              final updated = _current.copyWith(pinned: !_current.pinned);
-              _current = updated;
-              await ref.read(notesListProvider.notifier).updateNote(updated);
-              setState(() {});
-            },
-          ),
-          IconButton(icon: const Icon(Icons.delete), onPressed: _delete),
-        ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(14.0),
-        child: Column(
-          children: [
-            TextField(
-              controller: _titleController,
-              decoration: InputDecoration(
-                hintText: 'Title',
-                border: InputBorder.none,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+
+        await _saveIfNeeded();
+
+        if (mounted) {
+          Navigator.of(context).pop();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(_isNew ? 'New Note' : 'Edit Note'),
+          actions: [
+            IconButton(
+              tooltip: _current.pinned ? 'Unpin' : 'Pin',
+              icon: Icon(
+                _current.pinned ? Icons.push_pin : Icons.push_pin_outlined,
               ),
-              style: theme.textTheme.titleLarge,
+              onPressed: () async {
+                if (_isNew) return;
+                final updated = _current.copyWith(pinned: !_current.pinned);
+                _current = updated;
+                await ref.read(notesListProvider.notifier).updateNote(updated);
+                setState(() {});
+              },
             ),
-            Expanded(
-              child: TextField(
-                controller: _contentController,
-                decoration: const InputDecoration(
-                  hintText: 'Write note here...',
+            IconButton(icon: const Icon(Icons.delete), onPressed: _delete),
+          ],
+        ),
+        body: Padding(
+          padding: const EdgeInsets.all(14.0),
+          child: Column(
+            children: [
+              TextField(
+                controller: _titleController,
+                decoration: InputDecoration(
+                  hintText: 'Title',
                   border: InputBorder.none,
                 ),
-                maxLines: null,
-                expands: true,
-                keyboardType: TextInputType.multiline,
+                style: theme.textTheme.titleLarge,
               ),
-            ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                'Last updated: $updated',
-                style: theme.textTheme.bodySmall,
+              Expanded(
+                child: TextField(
+                  controller: _contentController,
+                  decoration: const InputDecoration(
+                    hintText: 'Write note here...',
+                    border: InputBorder.none,
+                  ),
+                  maxLines: null,
+                  expands: true,
+                  keyboardType: TextInputType.multiline,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Last updated: $updated',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -98,7 +98,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     await Navigator.of(
       context,
     ).push(MaterialPageRoute(builder: (_) => NoteEditScreen(note: note)));
-    ref.read(notesListProvider.notifier).refresh();
   }
 }
 
@@ -134,7 +133,7 @@ class _ListNoteCard extends ConsumerWidget {
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => NoteEditScreen(note: note)),
-      ).then((_) => ref.read(notesListProvider.notifier).refresh()),
+      ),
       child: Card(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         child: Padding(
@@ -220,7 +219,7 @@ class _GridNoteCard extends ConsumerWidget {
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => NoteEditScreen(note: note)),
-      ).then((_) => ref.read(notesListProvider.notifier).refresh()),
+      ),
       child: Card(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         child: Padding(

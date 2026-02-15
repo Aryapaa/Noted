@@ -3,7 +3,6 @@ import 'package:hive/hive.dart';
 import '../../data/models/note_model.dart';
 import '../../data/repositories/note_repository.dart';
 
-// Providers
 final notesBoxProvider = Provider<Box<Note>>((ref) {
   return Hive.box<Note>('notesBox');
 });
@@ -21,39 +20,52 @@ final notesListProvider =
 
 class NotesNotifier extends StateNotifier<List<Note>> {
   final NoteRepository _repo;
+
   NotesNotifier(this._repo) : super([]) {
-    _load();
+    _initialize();
   }
 
-  void _load() {
+  void _initialize() {
     state = _repo.getAll();
-  }
-
-  void refresh() {
-    _load();
   }
 
   Future<void> addNote(Note note) async {
     await _repo.add(note);
-    _load();
+    state = [...state, note]..sort(NoteRepository.noteComparator);
   }
 
   Future<void> updateNote(Note note) async {
     await _repo.update(note);
-    _load();
+    state = state
+        .map((n) => n.id == note.id ? note : n)
+        .toList()
+      ..sort(NoteRepository.noteComparator);
   }
 
   Future<void> deleteNote(String id) async {
     await _repo.delete(id);
-    _load();
+    state = state.where((n) => n.id != id).toList();
   }
 
   Future<void> togglePin(String id) async {
     await _repo.togglePin(id);
-    _load();
+    final updated = _repo.getById(id);
+    if (updated == null) return;
+    state = state
+        .map((n) => n.id == id ? updated : n)
+        .toList()
+      ..sort(NoteRepository.noteComparator);
   }
 
   void search(String query) {
-    state = _repo.search(query);
+    if (query.isEmpty) {
+      state = _repo.getAll();
+    } else {
+      final q = query.toLowerCase();
+      state = state.where((n) {
+        return n.title.toLowerCase().contains(q) ||
+            n.content.toLowerCase().contains(q);
+      }).toList();
+    }
   }
 }
